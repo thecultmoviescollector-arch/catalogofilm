@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test Collezione Film</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 660px; margin: 20px auto; padding: 0 14px; }
+    .box { border: 1px solid #ddd; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+    input, select, button { padding: 8px 10px; }
+    .card { border: 1px solid #ccc; border-radius: 6px; padding: 10px; margin-top: 8px; }
+    .msg { background: #eaf4ff; padding: 10px; border-radius: 6px; margin-bottom: 12px; display: none; }
+    #reader { max-width: 340px; }
+  </style>
+</head>
+<body>
+  <h2>Prototipo Test — Collezione & Scanner EAN</h2>
+  <div id="msg" class="msg"></div>
+
+  <div class="box">
+    <h3>Ricerca o Scansione</h3>
+    <div class="row">
+      <input id="ean" type="text" inputmode="numeric" placeholder="Codice EAN" />
+      <input id="titolo" type="text" placeholder="Titolo film" />
+      <select id="formato">
+        <option value="tutti">Tutti i formati</option>
+        <option value="4K Ultra HD">4K Ultra HD</option>
+        <option value="Blu-ray">Blu-ray</option>
+        <option value="DVD">DVD</option>
+      </select>
+      <button id="btnCerca">Cerca</button>
+    </div>
+    <div class="row">
+      <button id="btnStart">Fotocamera EAN</button>
+      <button id="btnStop">Ferma Camera</button>
+      <label><input id="raffica" type="checkbox" checked /> Aggiunta rapida a raffica</label>
+    </div>
+    <div class="row">
+      <label>Scatta foto EAN (iPhone):
+        <input id="fotoEanFile" type="file" accept="image/*" capture="environment" />
+      </label>
+    </div>
+    <div id="reader"></div>
+    <div id="readerFile" style="display:none;"></div>
+    <div id="risultati"></div>
+  </div>
+
+  <div class="box" id="boxProposta" style="display:none;">
+    <h3>Non trovato: proponi nuova edizione</h3>
+    <div class="row">
+      <input id="pTitolo" type="text" placeholder="Titolo *" />
+      <select id="pFormato">
+        <option value="4K Ultra HD">4K Ultra HD</option>
+        <option value="Blu-ray">Blu-ray</option>
+        <option value="DVD">DVD</option>
+      </select>
+      <input id="pEan" type="text" placeholder="EAN *" />
+    </div>
+    <div class="row">
+      <label>Front: <input id="pFront" type="file" accept="image/*" capture="environment" /></label>
+      <label>Back: <input id="pBack" type="file" accept="image/*" capture="environment" /></label>
+    </div>
+    <button id="btnProposta">Invia Proposta</button>
+  </div>
+
+  <script>
+    // ============================================================
+    // CONFIGURAZIONE
+    // - Dentro Apps Script (HtmlService): lascia API_URL vuoto.
+    // - Ospitato fuori (GitHub Pages, Netlify...): incolla qui l'URL
+    //   "/exec" della tua web app (distribuita con accesso "Chiunque").
+    //   Serve per la fotocamera: fuori dall'iframe di Google funziona.
+    // ============================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxNFPLA5A8xM1zkScWE7PpNlNr7BP54aGv1XZFGlVLmDF0LMDaFDizGIoibCm1sMDhO/exec';
+    const AUTOSTART_CAMERA = true;
+
+    function api(fn, payload) {
+      if (!API_URL && window.google && google.script && google.script.run) {
+        return new Promise((ok, ko) => {
+          google.script.run.withSuccessHandler(ok).withFailureHandler(ko)[fn](payload);
+        });
+      }
+      return fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita il preflight CORS
+        body: JSON.stringify({ fn, payload })
+      }).then(r => r.json());
+    }
+
+    const $ = id => document.getElementById(id);
+    let qr = null;
+    let ultimo = '';
+
+    function avviso(t) {
+      const el = $('msg');
+      el.textContent = t;
+      el.style.display = 'block';
+    }
+
+    function formatiEan() {
+      if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
+      const F = Html5QrcodeSupportedFormats;
+      return [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E];
+    }
+
+    function nuovoScanner(elId) {
+      return new Html5Qrcode(elId, {
+        formatsToSupport: formatiEan(),
+        useBarCodeDetectorIfSupported: true, // usa il decoder nativo se il browser lo ha
+        verbose: false
+      });
+    }
+
+    // ---------------- Ricerca ----------------
+    async function cerca(eanDiretto) {
+      const ean = (typeof eanDiretto === 'string' ? eanDiretto : $('ean').value).trim();
+      const titolo = $('titolo').value.trim();
+      const formato = $('formato').value;
+      const out = $('risultati');
+      const prop = $('boxProposta');
+
+      let res;
+      try {
+        res = await api('cercaEdizione', { ean, titolo, formato });
+      } catch (e) {
+        avviso('Errore di ricerca: ' + (e && e.message ? e.message : e));
+        return;
+      }
+      out.innerHTML = '';
+
+      if (!res || !res.matches || !res.matches.length) {
+        out.innerHTML = '<p>Nessun risultato nel database.</p>';
+        prop.style.display = 'block';
+        if (ean) $('pEan').value = ean;
+        if (titolo) $('pTitolo').value = titolo;
+        if (formato !== 'tutti') $('pFormato').value = formato;
+        return;
+      }
+
+      prop.style.display = 'none';
+      if (ean && $('raffica').checked && res.matches.length === 1) {
+        aggiungi(res.matches[0], 'camera_raffica');
+        return;
+      }
+
+      res.matches.forEach(m => {
+        const d = document.createElement('div');
+        d.className = 'card';
+        const b = document.createElement('b');
+        b.textContent = m.titolo;
+        d.appendChild(b);
+        d.appendChild(document.createTextNode(' (' + m.formato + ')'));
+        d.appendChild(document.createElement('br'));
+        d.appendChild(document.createTextNode('EAN: ' + m.ean + ' | Audio: ' + (m.audio || '-')));
+        d.appendChild(document.createElement('br'));
+        const btn = document.createElement('button');
+        btn.textContent = 'Aggiungi';
+        btn.addEventListener('click', () => aggiungi(m, 'manuale'));
+        d.appendChild(btn);
+        out.appendChild(d);
+      });
+    }
+
+    async function aggiungi(item, modalita) {
+      try {
+        const r = await api('aggiungiAllaCollezione', {
+          utenteId: 'utente_1',
+          idProdotto: item.idProdotto,
+          ean: item.ean,
+          titolo: item.titolo,
+          formato: item.formato,
+          modalita: modalita
+        });
+        avviso(r.msg);
+        $('ean').value = '';
+      } catch (e) {
+        avviso('Errore salvataggio: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    // ---------------- Codice rilevato (camera o foto) ----------------
+    function gestisciEanRilevato(code) {
+      if (navigator.vibrate) navigator.vibrate(60);
+      $('ean').value = code;
+      cerca(code);
+    }
+
+    // ---------------- Fotocamera live ----------------
+    async function startCam() {
+      if (qr) return;
+      if (!window.isSecureContext) {
+        avviso('La fotocamera richiede HTTPS.');
+        return;
+      }
+      qr = nuovoScanner('reader');
+      try {
+        await qr.start(
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            qrbox: (w, h) => ({ width: Math.min(300, w - 20), height: 110 }),
+            videoConstraints: {
+              facingMode: 'environment',
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
+            }
+          },
+          txt => {
+            const code = String(txt).replace(/\D/g, '');
+            if (!code || code === ultimo) return;
+            if (![8, 12, 13].includes(code.length)) return; // scarta letture parziali
+            ultimo = code;
+            setTimeout(() => { ultimo = ''; }, 2500);
+            gestisciEanRilevato(code);
+          },
+          () => {} // errori di frame: ignorati
+        );
+      } catch (e) {
+        qr = null;
+        avviso('Camera non disponibile: ' + e + ' — se sei dentro Apps Script, ospita la pagina fuori (vedi API_URL).');
+      }
+    }
+
+    async function stopCam() {
+      if (!qr) return;
+      const q = qr;
+      qr = null;
+      try { await q.stop(); q.clear(); } catch (_) {}
+    }
+
+    // ---------------- Lettura da foto ----------------
+    async function leggiDaFoto(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      await stopCam(); // evita conflitti con la camera live
+
+      const scanner = nuovoScanner('readerFile');
+      try {
+        let decodedText = '';
+        try {
+          decodedText = await scanner.scanFile(file, false);
+        } catch (_) {
+          // secondo tentativo: ridimensiona a max 1600px
+          const bmp = await createImageBitmap(file);
+          const scale = bmp.width > 1600 ? 1600 / bmp.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(bmp.width * scale);
+          canvas.height = Math.round(bmp.height * scale);
+          canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
+          decodedText = await scanner.scanFile(new File([blob || file], 'ean.jpg', { type: 'image/jpeg' }), false);
+        }
+        const code = String(decodedText || '').replace(/\D/g, '');
+        if (!code) { avviso('Codice letto ma senza cifre valide.'); return; }
+        gestisciEanRilevato(code);
+      } catch (err) {
+        console.error('Errore scanFile:', err);
+        avviso('Lettura foto non riuscita. Inquadra il codice da vicino, ben a fuoco, oppure scrivi l\'EAN a mano.');
+      } finally {
+        try { scanner.clear(); } catch (_) {}
+        input.value = '';
+      }
+    }
+
+    // ---------------- Proposta nuova edizione ----------------
+    function toB64(el) {
+      return new Promise(res => {
+        const f = el.files && el.files[0];
+        if (!f) return res('');
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.readAsDataURL(f);
+      });
+    }
+
+    async function inviaProposta() {
+      const fotoFrontBase64 = await toB64($('pFront'));
+      const fotoBackBase64 = await toB64($('pBack'));
+      try {
+        const r = await api('proponiNuovaEdizione', {
+          utenteId: 'utente_1',
+          titolo: $('pTitolo').value,
+          formato: $('pFormato').value,
+          ean: $('pEan').value,
+          fotoFrontBase64,
+          fotoBackBase64
+        });
+        avviso(r.msg);
+        $('boxProposta').style.display = 'none';
+      } catch (e) {
+        avviso('Errore invio proposta: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    // ---------------- Collegamenti ----------------
+    $('btnCerca').addEventListener('click', () => cerca());
+    $('btnStart').addEventListener('click', startCam);
+    $('btnStop').addEventListener('click', stopCam);
+    $('btnProposta').addEventListener('click', inviaProposta);
+    $('fotoEanFile').addEventListener('change', e => leggiDaFoto(e.target));
+
+    // Avvio automatico della camera (se fallisce, resta il pulsante)
+    window.addEventListener('load', () => { if (AUTOSTART_CAMERA) startCam(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopCam(); else if (AUTOSTART_CAMERA) startCam();
+    });
+  </script>
+</body>
+</html>
