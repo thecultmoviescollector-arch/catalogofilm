@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#1c1c1e" />
+  <meta name="theme-color" content="#000000" />
   <title>La mia collezione</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     :root {
-      --bg: #1c1c1e; --band: #262628; --line: #38383a;
+      --bg: #000; --band: #1c1c1e; --line: #2c2c2e;
       --tx: #f2f2f7; --tx2: #8e8e93; --acc: #0a84ff; --red: #ff453a;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -19,7 +19,7 @@
 
     /* ---------- barra alta ---------- */
     .top { position: sticky; top: 0; z-index: 20; background: var(--bg);
-      border-bottom: 1px solid #000; padding-top: env(safe-area-inset-top); }
+      border-bottom: 1px solid #2c2c2e; padding-top: env(safe-area-inset-top); }
     .top .bar { display: flex; align-items: center; height: 56px; padding: 0 6px; }
     .top h1 { flex: 1; text-align: center; margin: 0; font-size: 19px; font-weight: 600; }
     .ico { background: none; border: 0; width: 44px; height: 44px; display: grid;
@@ -38,10 +38,10 @@
 
     /* ---------- lista ---------- */
     .sezione { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 5;
-      background: #202022; color: var(--tx2); text-align: center; font-size: 17px;
+      background: #0d0d0d; color: var(--tx2); text-align: center; font-size: 17px;
       padding: 4px 0; scroll-margin-top: 120px; }
     .item { display: flex; min-height: 92px; cursor: pointer; position: relative; }
-    .item:active { background: #2a2a2c; }
+    .item:active { background: #1c1c1e; }
     .cov { width: 62px; flex: none; align-self: stretch; object-fit: cover; background: #2c2c2e; }
     .meta { flex: 1; min-width: 0; padding: 8px 44px 8px 12px; border-bottom: 1px solid var(--line); }
     .meta .n { color: var(--tx2); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 64px; }
@@ -72,7 +72,7 @@
     .page { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; }
     .pagebar { position: sticky; top: 0; z-index: 3; background: var(--bg); display: flex;
       align-items: center; height: 56px; padding: env(safe-area-inset-top) 6px 0 4px;
-      box-sizing: content-box; border-bottom: 1px solid #000; }
+      box-sizing: content-box; border-bottom: 1px solid #2c2c2e; }
     .pagebar .back { background: none; border: 0; color: #e5e5ea; font-size: 19px;
       padding: 10px 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
     .pagebar .tit { flex: 1; text-align: right; padding-right: 14px; color: var(--tx2); font-size: 17px; }
@@ -106,13 +106,22 @@
     .btn.pri { background: var(--acc); }
     .btnfile { display: inline-block; }
     .btnfile input { display: none; }
-    .scheda { display: flex; gap: 10px; align-items: center; background: #232325; border-radius: 10px; padding: 8px; margin-top: 8px; }
+    .scheda { display: flex; gap: 10px; align-items: center; background: #151517; border-radius: 10px; padding: 8px; margin-top: 8px; }
     .scheda img { width: 44px; height: 64px; object-fit: cover; border-radius: 3px; background: #2c2c2e; flex: none; }
     .scheda .tt { flex: 1; min-width: 0; font-size: 16px; }
     .scheda .tt small { display: block; color: var(--tx2); font-size: 13px; margin-top: 2px; }
     h3.sez { font-size: 14px; color: var(--tx2); text-transform: uppercase; margin: 18px 0 4px; font-weight: 600; }
-    .box { background: #232325; border-radius: 12px; padding: 12px; margin-top: 14px; }
+    .box { background: #151517; border-radius: 12px; padding: 12px; margin-top: 14px; }
     .box h3 { margin: 0 0 10px; font-size: 17px; }
+
+    .grande { display: block; width: 100%; text-align: left; cursor: pointer; background: #151517;
+      border: 1px solid #2c2c2e; border-radius: 14px; padding: 22px 18px; margin-top: 14px; }
+    .grande:active { background: #1c1c1e; }
+    .grande strong { display: block; font-size: 20px; font-weight: 600; }
+    .grande small { display: block; color: var(--tx2); font-size: 15px; margin-top: 6px; line-height: 1.35; }
+    .tabs { display: flex; background: #1c1c1e; border-radius: 10px; padding: 3px; margin-bottom: 14px; }
+    .tab { flex: 1; border: 0; background: none; border-radius: 8px; padding: 10px; font-size: 16px; color: var(--tx2); cursor: pointer; }
+    .tab.on { background: #3a3a3c; color: var(--tx); }
 
     .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
       background: #3a3a3c; color: #fff; padding: 12px 16px; border-radius: 12px; z-index: 100;
@@ -169,29 +178,49 @@
       </button>
       <div class="tit">Aggiungi film</div>
     </div>
+    <div id="readerFile" class="hidden"></div>
     <div class="corpo">
-      <div id="reader"></div>
-      <div id="readerFile" class="hidden"></div>
-
-      <div class="riga">
-        <button class="btn" id="btnToggleCam">Ferma camera</button>
-        <label class="btn btnfile">Foto del codice
-          <input id="fotoEanFile" type="file" accept="image/*" capture="environment" />
-        </label>
-        <label><input id="raffica" type="checkbox" checked /> Aggiunta rapida</label>
+      <div id="scelta">
+        <button class="grande" id="sceltaManuale">
+          <strong>Cerca manualmente</strong>
+          <small>Scrivi il titolo del film o il codice a barre (EAN).</small>
+        </button>
+        <button class="grande" id="sceltaScan">
+          <strong>Scansiona il codice a barre</strong>
+          <small>Usa la fotocamera, oppure scatta una foto del codice.</small>
+        </button>
       </div>
 
-      <div class="riga">
-        <input id="ean" type="text" inputmode="numeric" placeholder="Codice EAN" />
-        <input id="titolo" type="text" placeholder="Titolo film" />
-        <select id="formato">
-          <option value="tutti">Tutti i formati</option>
-          <option value="4K Ultra HD">4K Ultra HD</option>
-          <option value="Blu-ray">Blu-ray</option>
-          <option value="DVD">DVD</option>
-        </select>
-        <button class="btn pri" id="btnCerca">Cerca</button>
-      </div>
+      <div id="areaAggiungi" class="hidden">
+        <div class="tabs">
+          <button class="tab" id="tabManuale">Manuale</button>
+          <button class="tab" id="tabScan">Scansione</button>
+        </div>
+
+        <div id="pnlManuale" class="hidden">
+          <div class="riga">
+            <input id="titolo" type="text" placeholder="Titolo film" />
+            <input id="ean" type="text" inputmode="numeric" placeholder="Codice EAN" />
+            <select id="formato">
+              <option value="tutti">Tutti i formati</option>
+              <option value="4K Ultra HD">4K Ultra HD</option>
+              <option value="Blu-ray">Blu-ray</option>
+              <option value="DVD">DVD</option>
+            </select>
+            <button class="btn pri" id="btnCerca">Cerca</button>
+          </div>
+        </div>
+
+        <div id="pnlScan" class="hidden">
+          <div id="reader"></div>
+          <div class="riga">
+            <button class="btn" id="btnToggleCam">Ferma camera</button>
+            <label class="btn btnfile">Foto del codice
+              <input id="fotoEanFile" type="file" accept="image/*" capture="environment" />
+            </label>
+            <label><input id="raffica" type="checkbox" checked /> Aggiunta rapida</label>
+          </div>
+        </div>
 
       <div id="risultati"></div>
 
@@ -217,6 +246,7 @@
         </div>
         <button class="btn pri" id="btnProposta">Invia proposta</button>
       </div>
+      </div>
     </div>
   </section>
 
@@ -230,7 +260,7 @@
     // ============================================================
     const API_URL = 'https://script.google.com/macros/s/AKfycbxNFPLA5A8xM1zkScWE7PpNlNr7BP54aGv1XZFGlVLmDF0LMDaFDizGIoibCm1sMDhO/exec';
     const UTENTE_ID = 'utente_1';
-    const APRI_SCANNER_ALL_AVVIO = false; // true = all'apertura parte subito la fotocamera
+    const APRI_SCANNER_ALL_AVVIO = false; // true = all'apertura si apre subito la scansione con fotocamera
     const COPERTINA_VUOTA = 'data:image/svg+xml;utf8,' + encodeURIComponent(
       '<svg xmlns="http://www.w3.org/2000/svg" width="62" height="92"><rect width="62" height="92" fill="#2c2c2e"/>' +
       '<text x="31" y="52" text-anchor="middle" font-size="26" fill="#636366" font-family="Arial">?</text></svg>');
@@ -436,7 +466,7 @@
       $('scanner').classList.add('hidden');
       $('dettaglio').classList.add('hidden');
       blocca(false);
-      if (eraScanner) { stopCam(); caricaCollezione(); }
+      if (eraScanner) { modo = null; stopCam(); caricaCollezione(); }
     }
     function indietro() {
       if (pushed > 0) history.back(); else chiudiPagine();
@@ -552,9 +582,23 @@
       });
     }
 
-    function apriScanner() {
+    let modo = null; // null = schermata di scelta, 'manuale' o 'scan'
+    function setModo(m) {
+      modo = m;
+      $('scelta').classList.toggle('hidden', !!m);
+      $('areaAggiungi').classList.toggle('hidden', !m);
+      $('pnlManuale').classList.toggle('hidden', m !== 'manuale');
+      $('pnlScan').classList.toggle('hidden', m !== 'scan');
+      $('tabManuale').classList.toggle('on', m === 'manuale');
+      $('tabScan').classList.toggle('on', m === 'scan');
+      $('risultati').textContent = '';
+      $('boxProposta').classList.add('hidden');
+      if (m === 'scan') startCam();
+      else { stopCam(); if (m === 'manuale') $('titolo').focus(); }
+    }
+    function apriScanner(m) {
       apriPagina('scanner');
-      startCam();
+      setModo(m || null);
     }
 
     async function startCam() {
@@ -599,7 +643,7 @@
       if (navigator.vibrate) navigator.vibrate(60);
       $('ean').value = code;
       occupato = true;
-      try { await cerca(code); } finally { occupato = false; }
+      try { await cerca(code, true); } finally { occupato = false; }
     }
 
     async function leggiDaFoto(input) {
@@ -632,7 +676,7 @@
       }
     }
 
-    async function cerca(eanDiretto) {
+    async function cerca(eanDiretto, daScan) {
       const ean = (typeof eanDiretto === 'string' ? eanDiretto : $('ean').value).trim();
       const titolo = $('titolo').value.trim();
       const formato = $('formato').value;
@@ -655,7 +699,7 @@
       }
       prop.classList.add('hidden');
 
-      if (ean && $('raffica').checked && res.matches.length === 1) {
+      if (daScan && ean && $('raffica').checked && res.matches.length === 1) {
         await aggiungi(res.matches[0], 'camera_raffica');
         return;
       }
@@ -729,7 +773,12 @@
     // ============================================================
     //  Collegamenti
     // ============================================================
-    $('btnAggiungi').addEventListener('click', apriScanner);
+    $('btnAggiungi').addEventListener('click', () => apriScanner());
+    $('sceltaManuale').addEventListener('click', () => setModo('manuale'));
+    $('sceltaScan').addEventListener('click', () => setModo('scan'));
+    $('tabManuale').addEventListener('click', () => setModo('manuale'));
+    $('tabScan').addEventListener('click', () => setModo('scan'));
+    ['titolo', 'ean'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') cerca(); }));
     $('btnIndietro').addEventListener('click', indietro);
     $('btnChiudiScanner').addEventListener('click', indietro);
     $('btnRicarica').addEventListener('click', caricaCollezione);
@@ -751,14 +800,14 @@
 
     document.addEventListener('visibilitychange', () => {
       const aperto = !$('scanner').classList.contains('hidden');
-      if (!aperto) return;
+      if (!aperto || modo !== 'scan') return;
       if (document.hidden) stopCam(); else startCam();
     });
 
     costruisciAZ();
     costruisciFiltri();
     caricaCollezione();
-    if (APRI_SCANNER_ALL_AVVIO || location.hash === '#scan') apriScanner();
+    if (APRI_SCANNER_ALL_AVVIO || location.hash === '#scan') apriScanner('scan');
   </script>
 </body>
 </html>
