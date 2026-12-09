@@ -2,79 +2,238 @@
 <html lang="it">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Test Collezione Film</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1c1c1e" />
+  <title>La mia collezione</title>
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
-    body { font-family: Arial, sans-serif; max-width: 660px; margin: 20px auto; padding: 0 14px; }
-    .box { border: 1px solid #ddd; border-radius: 8px; padding: 14px; margin-bottom: 16px; }
-    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-    input, select, button { padding: 8px 10px; }
-    .card { border: 1px solid #ccc; border-radius: 6px; padding: 10px; margin-top: 8px; }
-    .msg { background: #eaf4ff; padding: 10px; border-radius: 6px; margin-bottom: 12px; display: none; }
-    #reader { max-width: 340px; }
+    :root {
+      --bg: #1c1c1e; --band: #262628; --line: #38383a;
+      --tx: #f2f2f7; --tx2: #8e8e93; --acc: #0a84ff; --red: #ff453a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--tx);
+      font-family: -apple-system, system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+    button { font: inherit; color: inherit; }
+    .hidden { display: none !important; }
+
+    /* ---------- barra alta ---------- */
+    .top { position: sticky; top: 0; z-index: 20; background: var(--bg);
+      border-bottom: 1px solid #000; padding-top: env(safe-area-inset-top); }
+    .top .bar { display: flex; align-items: center; height: 56px; padding: 0 6px; }
+    .top h1 { flex: 1; text-align: center; margin: 0; font-size: 19px; font-weight: 600; }
+    .ico { background: none; border: 0; width: 44px; height: 44px; display: grid;
+      place-items: center; color: #e5e5ea; cursor: pointer; }
+    .ico svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7;
+      stroke-linecap: round; stroke-linejoin: round; }
+    .ico.on { color: var(--acc); }
+    .pannello { padding: 8px 14px 12px; border-top: 1px solid var(--line); }
+    .pannello input[type=search] { width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 0; background: #2c2c2e; color: var(--tx); font-size: 16px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .chip { border: 1px solid #48484a; background: none; border-radius: 16px;
+      padding: 6px 12px; font-size: 14px; color: var(--tx2); cursor: pointer; }
+    .chip.on { background: var(--acc); border-color: var(--acc); color: #fff; }
+    .conteggio { text-align: center; color: var(--tx2); font-size: 13px; padding: 6px 0; }
+
+    /* ---------- lista ---------- */
+    .sezione { position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 5;
+      background: #202022; color: var(--tx2); text-align: center; font-size: 17px;
+      padding: 4px 0; scroll-margin-top: 120px; }
+    .item { display: flex; min-height: 92px; cursor: pointer; position: relative; }
+    .item:active { background: #2a2a2c; }
+    .cov { width: 62px; flex: none; align-self: stretch; object-fit: cover; background: #2c2c2e; }
+    .meta { flex: 1; min-width: 0; padding: 8px 44px 8px 12px; border-bottom: 1px solid var(--line); }
+    .meta .n { color: var(--tx2); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 64px; }
+    .meta .t { font-size: 20px; line-height: 1.2; margin: 2px 0; padding-right: 28px; overflow: hidden;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .meta .s { color: var(--tx2); font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 30px; }
+    .badge { position: absolute; right: 44px; top: 9px; white-space: nowrap; font-size: 11px;
+      font-weight: 700; letter-spacing: .4px; color: #c7c7cc; border: 1px solid #636366;
+      border-radius: 4px; padding: 2px 6px; line-height: 1.15; }
+    .dot { display: inline-block; width: 22px; height: 22px; border-radius: 50%; }
+    .item .dot { position: absolute; right: 44px; bottom: 12px; }
+    .vuoto { text-align: center; color: var(--tx2); padding: 60px 30px; line-height: 1.5; }
+    #lista { padding-right: 0; padding-bottom: 120px; }
+
+    /* indice A-Z */
+    .az { position: fixed; right: 2px; top: 150px; bottom: 90px; width: 28px; z-index: 15;
+      display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--tx2); touch-action: none; user-select: none; }
+    .az span { line-height: 1; padding: 1px 6px; }
+    .az span.si { color: #c7c7cc; }
+
+    .fab { position: fixed; left: 18px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: 30;
+      width: 62px; height: 62px; border-radius: 50%; border: 0; background: #e5e5ea;
+      color: #111; font-size: 40px; font-weight: 300; line-height: 1; cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+
+    /* ---------- pagine a tutto schermo ---------- */
+    .page { position: fixed; inset: 0; z-index: 50; background: var(--bg); overflow-y: auto; }
+    .pagebar { position: sticky; top: 0; z-index: 3; background: var(--bg); display: flex;
+      align-items: center; height: 56px; padding: env(safe-area-inset-top) 6px 0 4px;
+      box-sizing: content-box; border-bottom: 1px solid #000; }
+    .pagebar .back { background: none; border: 0; color: #e5e5ea; font-size: 19px;
+      padding: 10px 12px; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+    .pagebar .tit { flex: 1; text-align: right; padding-right: 14px; color: var(--tx2); font-size: 17px; }
+
+    /* dettaglio */
+    .testata { display: flex; gap: 18px; padding: 18px 16px 24px; }
+    .testata img { width: 150px; flex: none; border-radius: 4px; background: #2c2c2e; align-self: flex-start; }
+    .testata h2 { margin: 8px 0 4px; font-size: 26px; font-weight: 400; line-height: 1.2; }
+    .testata .sub { color: var(--tx2); font-size: 17px; }
+    .sec-h { background: var(--band); color: var(--tx2); padding: 12px 16px; font-size: 16px;
+      text-transform: uppercase; letter-spacing: .3px; }
+    .drow { display: flex; gap: 12px; align-items: baseline; padding: 14px 16px;
+      border-bottom: 1px solid var(--line); min-height: 52px; }
+    .drow .l { width: 38%; text-align: right; color: var(--tx2); font-size: 16px; flex: none; }
+    .drow .v { flex: 1; font-size: 19px; word-break: break-word; }
+    .drow .v.pic { display: flex; align-items: center; gap: 10px; }
+    .compl { display: flex; align-items: center; gap: 12px; padding: 16px; font-size: 18px; border-bottom: 1px solid var(--line); }
+    .compl .dot { flex: none; }
+    select.gr { background: #2c2c2e; color: var(--tx); border: 0; border-radius: 8px; padding: 8px 10px; font-size: 18px; }
+    .rimuovi { display: block; width: 100%; background: none; border: 0; color: var(--red);
+      padding: 18px; font-size: 18px; cursor: pointer; margin: 18px 0 60px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+    /* scanner */
+    .corpo { padding: 14px; max-width: 680px; margin: 0 auto; }
+    #reader { width: 100%; max-width: 360px; margin: 0 auto 10px; border-radius: 10px; overflow: hidden; }
+    .riga { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    .corpo input[type=text], .corpo select { padding: 10px 12px; border-radius: 10px; border: 0;
+      background: #2c2c2e; color: var(--tx); font-size: 16px; min-width: 0; }
+    .corpo input[type=text] { flex: 1 1 140px; }
+    .btn { background: #3a3a3c; border: 0; border-radius: 10px; padding: 10px 14px; font-size: 16px; cursor: pointer; color: var(--tx); }
+    .btn.pri { background: var(--acc); }
+    .btnfile { display: inline-block; }
+    .btnfile input { display: none; }
+    .scheda { display: flex; gap: 10px; align-items: center; background: #232325; border-radius: 10px; padding: 8px; margin-top: 8px; }
+    .scheda img { width: 44px; height: 64px; object-fit: cover; border-radius: 3px; background: #2c2c2e; flex: none; }
+    .scheda .tt { flex: 1; min-width: 0; font-size: 16px; }
+    .scheda .tt small { display: block; color: var(--tx2); font-size: 13px; margin-top: 2px; }
+    h3.sez { font-size: 14px; color: var(--tx2); text-transform: uppercase; margin: 18px 0 4px; font-weight: 600; }
+    .box { background: #232325; border-radius: 12px; padding: 12px; margin-top: 14px; }
+    .box h3 { margin: 0 0 10px; font-size: 17px; }
+
+    .toast { position: fixed; left: 50%; bottom: calc(100px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+      background: #3a3a3c; color: #fff; padding: 12px 16px; border-radius: 12px; z-index: 100;
+      max-width: 88vw; font-size: 15px; display: none; box-shadow: 0 4px 16px rgba(0,0,0,.5); text-align: center; }
   </style>
 </head>
 <body>
-  <h2>Prototipo Test — Collezione & Scanner EAN</h2>
-  <div id="msg" class="msg"></div>
 
-  <div class="box">
-    <h3>Ricerca o Scansione</h3>
-    <div class="row">
-      <input id="ean" type="text" inputmode="numeric" placeholder="Codice EAN" />
-      <input id="titolo" type="text" placeholder="Titolo film" />
-      <select id="formato">
-        <option value="tutti">Tutti i formati</option>
-        <option value="4K Ultra HD">4K Ultra HD</option>
-        <option value="Blu-ray">Blu-ray</option>
-        <option value="DVD">DVD</option>
-      </select>
-      <button id="btnCerca">Cerca</button>
+  <!-- ================= COLLEZIONE ================= -->
+  <div class="top">
+    <div class="bar">
+      <button class="ico" id="btnFiltri" aria-label="Filtri">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <h1>Collezione</h1>
+      <button class="ico" id="btnCercaTop" aria-label="Cerca">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+      </button>
+      <button class="ico" id="btnRicarica" aria-label="Aggiorna">
+        <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>
+      </button>
     </div>
-    <div class="row">
-      <button id="btnStart">Fotocamera EAN</button>
-      <button id="btnStop">Ferma Camera</button>
-      <label><input id="raffica" type="checkbox" checked /> Aggiunta rapida a raffica</label>
+    <div class="pannello hidden" id="pnlCerca">
+      <input type="search" id="q" placeholder="Cerca titolo, regista, attore, EAN…" />
     </div>
-    <div class="row">
-      <label>Scatta foto EAN (iPhone):
-        <input id="fotoEanFile" type="file" accept="image/*" capture="environment" />
-      </label>
+    <div class="pannello hidden" id="pnlFiltri">
+      <div class="chips" id="chipsFormato"></div>
+      <div class="chips" id="chipsGruppo"></div>
     </div>
-    <div id="reader"></div>
-    <div id="readerFile" style="display:none;"></div>
-    <div id="risultati"></div>
   </div>
 
-  <div class="box" id="boxProposta" style="display:none;">
-    <h3>Non trovato: proponi nuova edizione</h3>
-    <div class="row">
-      <input id="pTitolo" type="text" placeholder="Titolo *" />
-      <select id="pFormato">
-        <option value="4K Ultra HD">4K Ultra HD</option>
-        <option value="Blu-ray">Blu-ray</option>
-        <option value="DVD">DVD</option>
-      </select>
-      <input id="pEan" type="text" placeholder="EAN *" />
+  <div class="conteggio" id="conteggio"></div>
+  <div id="lista"></div>
+  <div class="az" id="az"></div>
+  <button class="fab" id="btnAggiungi" aria-label="Aggiungi film">+</button>
+
+  <!-- ================= DETTAGLIO ================= -->
+  <section class="page hidden" id="dettaglio">
+    <div class="pagebar">
+      <button class="back" id="btnIndietro">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Collezione
+      </button>
     </div>
-    <div class="row">
-      <label>Front: <input id="pFront" type="file" accept="image/*" capture="environment" /></label>
-      <label>Back: <input id="pBack" type="file" accept="image/*" capture="environment" /></label>
+    <div id="detBody"></div>
+  </section>
+
+  <!-- ================= SCANNER ================= -->
+  <section class="page hidden" id="scanner">
+    <div class="pagebar">
+      <button class="back" id="btnChiudiScanner">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Collezione
+      </button>
+      <div class="tit">Aggiungi film</div>
     </div>
-    <button id="btnProposta">Invia Proposta</button>
-  </div>
+    <div class="corpo">
+      <div id="reader"></div>
+      <div id="readerFile" class="hidden"></div>
+
+      <div class="riga">
+        <button class="btn" id="btnToggleCam">Ferma camera</button>
+        <label class="btn btnfile">Foto del codice
+          <input id="fotoEanFile" type="file" accept="image/*" capture="environment" />
+        </label>
+        <label><input id="raffica" type="checkbox" checked /> Aggiunta rapida</label>
+      </div>
+
+      <div class="riga">
+        <input id="ean" type="text" inputmode="numeric" placeholder="Codice EAN" />
+        <input id="titolo" type="text" placeholder="Titolo film" />
+        <select id="formato">
+          <option value="tutti">Tutti i formati</option>
+          <option value="4K Ultra HD">4K Ultra HD</option>
+          <option value="Blu-ray">Blu-ray</option>
+          <option value="DVD">DVD</option>
+        </select>
+        <button class="btn pri" id="btnCerca">Cerca</button>
+      </div>
+
+      <div id="risultati"></div>
+
+      <div id="boxSessione" class="hidden">
+        <h3 class="sez">Aggiunti adesso</h3>
+        <div id="sessione"></div>
+      </div>
+
+      <div class="box hidden" id="boxProposta">
+        <h3>Non trovato: proponi nuova edizione</h3>
+        <div class="riga">
+          <input id="pTitolo" type="text" placeholder="Titolo *" />
+          <select id="pFormato">
+            <option value="4K Ultra HD">4K Ultra HD</option>
+            <option value="Blu-ray">Blu-ray</option>
+            <option value="DVD">DVD</option>
+          </select>
+          <input id="pEan" type="text" inputmode="numeric" placeholder="EAN *" />
+        </div>
+        <div class="riga">
+          <label class="btn btnfile">Foto fronte <input id="pFront" type="file" accept="image/*" capture="environment" /></label>
+          <label class="btn btnfile">Foto retro <input id="pBack" type="file" accept="image/*" capture="environment" /></label>
+        </div>
+        <button class="btn pri" id="btnProposta">Invia proposta</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
 
   <script>
     // ============================================================
     // CONFIGURAZIONE
-    // - Dentro Apps Script (HtmlService): lascia API_URL vuoto.
-    // - Ospitato fuori (GitHub Pages, Netlify...): incolla qui l'URL
-    //   "/exec" della tua web app (distribuita con accesso "Chiunque").
-    //   Serve per la fotocamera: fuori dall'iframe di Google funziona.
+    // - Dentro Apps Script: lascia API_URL vuoto (la fotocamera li' e' bloccata).
+    // - Su GitHub Pages: incolla l'URL "/exec" della Web App.
     // ============================================================
     const API_URL = 'https://script.google.com/macros/s/AKfycbxNFPLA5A8xM1zkScWE7PpNlNr7BP54aGv1XZFGlVLmDF0LMDaFDizGIoibCm1sMDhO/exec';
-    const AUTOSTART_CAMERA = true;
+    const UTENTE_ID = 'utente_1';
+    const APRI_SCANNER_ALL_AVVIO = false; // true = all'apertura parte subito la fotocamera
+    const COPERTINA_VUOTA = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="62" height="92"><rect width="62" height="92" fill="#2c2c2e"/>' +
+      '<text x="31" y="52" text-anchor="middle" font-size="26" fill="#636366" font-family="Arial">?</text></svg>');
 
     function api(fn, payload) {
       if (!API_URL && window.google && google.script && google.script.run) {
@@ -84,36 +243,395 @@
       }
       return fetch(API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // evita il preflight CORS
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({ fn, payload })
       }).then(r => r.json());
     }
 
     const $ = id => document.getElementById(id);
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text !== undefined && text !== null) e.textContent = text;
+      return e;
+    }
+    function msgErr(e) { return e && e.message ? e.message : String(e); }
+
+    let toastT = null;
+    function toast(t) {
+      const b = $('toast');
+      b.textContent = t;
+      b.style.display = 'block';
+      clearTimeout(toastT);
+      toastT = setTimeout(() => { b.style.display = 'none'; }, 3200);
+    }
+
+    function immagine(src, cls) {
+      const i = el('img', cls);
+      i.loading = 'lazy';
+      i.referrerPolicy = 'no-referrer';
+      i.alt = '';
+      i.onerror = () => { i.onerror = null; i.src = COPERTINA_VUOTA; };
+      i.src = src || COPERTINA_VUOTA;
+      return i;
+    }
+
+    // ============================================================
+    //  COLLEZIONE
+    // ============================================================
+    let collezione = [];
+    const filtro = { q: '', formato: 'tutti', gruppo: 'tutti' };
+
+    function norm(s) {
+      return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    }
+    function chiave(t) { return norm(t).replace(/^[^a-z0-9]+/, ''); }
+    function lettera(t) {
+      const c = chiave(t).charAt(0).toUpperCase();
+      return /[A-Z]/.test(c) ? c : '#';
+    }
+    function etichettaFormato(f) {
+      const s = String(f || '').toLowerCase();
+      if (s.indexOf('4k') >= 0) return '4K UHD';
+      if (s.indexOf('blu') >= 0) return 'BLU-RAY';
+      if (s.indexOf('dvd') >= 0) return 'DVD';
+      return String(f || '');
+    }
+    function pallino(pct) {
+      const d = el('span', 'dot');
+      d.style.background = 'hsl(' + Math.round(Math.max(0, Math.min(100, pct || 0)) * 1.2) + ' 75% 52%)';
+      return d;
+    }
+    function fmtDurata(m) {
+      const n = parseInt(m, 10);
+      if (!n) return '';
+      return Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
+    }
+    function anno(it) { return it.annoProduzione || it.annoPubblicazione || ''; }
+
+    async function caricaCollezione() {
+      $('conteggio').textContent = 'Caricamento…';
+      try {
+        const r = await api('leggiCollezione', { utenteId: UTENTE_ID });
+        collezione = (r && r.items) || [];
+      } catch (e) {
+        $('conteggio').textContent = 'Errore di caricamento: ' + msgErr(e);
+        return;
+      }
+      disegna();
+    }
+
+    function passaFiltri(it) {
+      if (filtro.formato !== 'tutti' && norm(it.formato) !== norm(filtro.formato)) return false;
+      if (filtro.gruppo !== 'tutti' && it.gruppo !== filtro.gruppo) return false;
+      if (filtro.q) {
+        const hay = norm([it.titolo, it.titoloOriginale, it.registi, it.attori, it.ean].join(' '));
+        if (!filtro.q.split(/\s+/).every(p => hay.indexOf(p) >= 0)) return false;
+      }
+      return true;
+    }
+
+    function disegna() {
+      const lista = $('lista');
+      lista.textContent = '';
+      const visibili = collezione.filter(passaFiltri)
+        .sort((a, b) => chiave(a.titolo).localeCompare(chiave(b.titolo), 'it'));
+
+      $('conteggio').textContent = collezione.length === visibili.length
+        ? collezione.length + (collezione.length === 1 ? ' film' : ' film')
+        : visibili.length + ' di ' + collezione.length + ' film';
+
+      if (!collezione.length) {
+        lista.appendChild(el('div', 'vuoto', 'La tua collezione è vuota.\nTocca + per scansionare il primo film.'));
+        lista.firstChild.style.whiteSpace = 'pre-line';
+      } else if (!visibili.length) {
+        lista.appendChild(el('div', 'vuoto', 'Nessun film corrisponde ai filtri.'));
+      }
+
+      const presenti = new Set();
+      let ultima = null;
+      visibili.forEach(it => {
+        const L = lettera(it.titolo);
+        if (L !== ultima) {
+          const h = el('div', 'sezione', L);
+          h.id = 'sez-' + (L === '#' ? 'num' : L);
+          lista.appendChild(h);
+          ultima = L;
+          presenti.add(L);
+        }
+        lista.appendChild(creaRiga(it));
+      });
+      aggiornaAZ(presenti);
+    }
+
+    function creaRiga(it) {
+      const r = el('div', 'item');
+      r.appendChild(immagine(it.copertina, 'cov'));
+      const m = el('div', 'meta');
+      m.appendChild(el('div', 'n', '#' + it.numero + ' ' + it.gruppo));
+      m.appendChild(el('div', 't', it.titolo));
+      m.appendChild(el('div', 's', [anno(it), it.genere].filter(Boolean).join(' ')));
+      r.appendChild(m);
+      r.appendChild(el('div', 'badge', etichettaFormato(it.formato)));
+      r.appendChild(pallino(it.completezza));
+      r.addEventListener('click', () => apriDettaglio(it));
+      return r;
+    }
+
+    // indice alfabetico
+    const LETTERE = ['#'].concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+    function costruisciAZ() {
+      const az = $('az');
+      LETTERE.forEach(L => {
+        const s = el('span', '', L);
+        s.dataset.l = L;
+        az.appendChild(s);
+      });
+      const vai = (x, y) => {
+        const t = document.elementFromPoint(x, y);
+        if (t && t.dataset && t.dataset.l) scorriA(t.dataset.l);
+      };
+      az.addEventListener('touchstart', e => { const p = e.touches[0]; vai(p.clientX, p.clientY); e.preventDefault(); }, { passive: false });
+      az.addEventListener('touchmove', e => { const p = e.touches[0]; vai(p.clientX, p.clientY); e.preventDefault(); }, { passive: false });
+      az.addEventListener('click', e => { if (e.target.dataset.l) scorriA(e.target.dataset.l); });
+    }
+    function aggiornaAZ(presenti) {
+      document.querySelectorAll('#az span').forEach(s => s.classList.toggle('si', presenti.has(s.dataset.l)));
+    }
+    function scorriA(L) {
+      const e = $('sez-' + (L === '#' ? 'num' : L));
+      if (e) e.scrollIntoView({ block: 'start' });
+    }
+
+    // filtri
+    function costruisciFiltri() {
+      const mk = (box, chiaveF, voci) => {
+        voci.forEach(([val, txt]) => {
+          const c = el('button', 'chip' + (filtro[chiaveF] === val ? ' on' : ''), txt);
+          c.addEventListener('click', () => {
+            filtro[chiaveF] = val;
+            box.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+            c.classList.add('on');
+            disegna();
+          });
+          box.appendChild(c);
+        });
+      };
+      mk($('chipsFormato'), 'formato', [['tutti', 'Tutti i formati'], ['4K Ultra HD', '4K Ultra HD'], ['Blu-ray', 'Blu-ray'], ['DVD', 'DVD']]);
+      mk($('chipsGruppo'), 'gruppo', [['tutti', 'Tutti i gruppi'], ['da Conservare', 'da Conservare'], ['da Vendere', 'da Vendere']]);
+    }
+
+    // ============================================================
+    //  Navigazione (pulsante indietro del telefono incluso)
+    // ============================================================
+    let pushed = 0;
+    function blocca(on) { document.body.style.overflow = on ? 'hidden' : ''; }
+    function apriPagina(id) {
+      $(id).classList.remove('hidden');
+      blocca(true);
+      try { history.pushState({ v: id }, ''); pushed++; } catch (_) {}
+    }
+    function chiudiPagine() {
+      const eraScanner = !$('scanner').classList.contains('hidden');
+      $('scanner').classList.add('hidden');
+      $('dettaglio').classList.add('hidden');
+      blocca(false);
+      if (eraScanner) { stopCam(); caricaCollezione(); }
+    }
+    function indietro() {
+      if (pushed > 0) history.back(); else chiudiPagine();
+    }
+    window.addEventListener('popstate', () => { pushed = Math.max(0, pushed - 1); chiudiPagine(); });
+
+    // ============================================================
+    //  DETTAGLIO
+    // ============================================================
+    let corrente = null;
+
+    function rigaDett(l, v) {
+      if (v === undefined || v === null || v === '') return null;
+      const r = el('div', 'drow');
+      r.appendChild(el('div', 'l', l));
+      r.appendChild(el('div', 'v', v));
+      return r;
+    }
+
+    function apriDettaglio(it) {
+      corrente = it;
+      const b = $('detBody');
+      b.textContent = '';
+
+      const t = el('div', 'testata');
+      t.appendChild(immagine(it.copertina, ''));
+      const tx = el('div');
+      tx.appendChild(el('h2', '', it.titolo));
+      tx.appendChild(el('div', 'sub', it.formato));
+      t.appendChild(tx);
+      b.appendChild(t);
+
+      b.appendChild(el('div', 'sec-h', 'Completezza'));
+      const c = el('div', 'compl');
+      c.appendChild(pallino(it.completezza));
+      c.appendChild(el('div', '', 'Questo profilo è completo al ' + it.completezza + '%' +
+        (it.completezza < 100 ? ' e può essere migliorato.' : '.')));
+      b.appendChild(c);
+
+      b.appendChild(el('div', 'sec-h', 'Dati personali'));
+      b.appendChild(rigaDett('Coll. #', String(it.numero)));
+      const g = el('div', 'drow');
+      g.appendChild(el('div', 'l', 'Gruppo'));
+      const gv = el('div', 'v');
+      const sel = el('select', 'gr');
+      ['da Conservare', 'da Vendere'].forEach(x => {
+        const o = el('option', '', x); o.value = x; if (x === it.gruppo) o.selected = true; sel.appendChild(o);
+      });
+      sel.addEventListener('change', async () => {
+        try {
+          const r = await api('aggiornaGruppo', { utenteId: UTENTE_ID, riga: it.riga, gruppo: sel.value });
+          if (r && r.ok) { it.gruppo = sel.value; disegna(); toast(r.msg); }
+          else { sel.value = it.gruppo; toast((r && r.msg) || 'Operazione non riuscita'); }
+        } catch (e) { sel.value = it.gruppo; toast('Errore: ' + msgErr(e)); }
+      });
+      gv.appendChild(sel); g.appendChild(gv); b.appendChild(g);
+
+      b.appendChild(el('div', 'sec-h', 'Dettagli'));
+      [
+        ['Titolo orig.', it.titoloOriginale],
+        ['Anno', anno(it)],
+        ['Genere', it.genere],
+        ['Regia', it.registi],
+        ['Cast', it.attori],
+        ['Durata', fmtDurata(it.durata)],
+        ['Formato', it.formato],
+        ['Edizione', it.tipoConfezione],
+        ['Contenuto', it.contenuto],
+        ['Dischi', it.numeroDischi],
+        ['Video', it.formatoVideo],
+        ['Audio', it.audio],
+        ['Sottotitoli', it.sottotitoli],
+        ['Area', it.area],
+        ['Codifica', it.codifica],
+        ['Produttore', it.produttore],
+        ['Distributore', it.distributore],
+        ['Codice a barre', it.ean]
+      ].forEach(([l, v]) => { const r = rigaDett(l, v); if (r) b.appendChild(r); });
+
+      const rm = el('button', 'rimuovi', 'Rimuovi dalla collezione');
+      rm.addEventListener('click', async () => {
+        if (!confirm('Rimuovere "' + it.titolo + '" dalla tua collezione?')) return;
+        try {
+          const r = await api('rimuoviDallaCollezione', { utenteId: UTENTE_ID, riga: it.riga });
+          toast((r && r.msg) || 'Fatto');
+          if (r && r.ok) { indietro(); await caricaCollezione(); }
+        } catch (e) { toast('Errore: ' + msgErr(e)); }
+      });
+      b.appendChild(rm);
+
+      $('dettaglio').scrollTop = 0;
+      apriPagina('dettaglio');
+    }
+
+    // ============================================================
+    //  SCANNER
+    // ============================================================
     let qr = null;
     let ultimo = '';
-
-    function avviso(t) {
-      const el = $('msg');
-      el.textContent = t;
-      el.style.display = 'block';
-    }
+    let occupato = false;
+    const sessione = [];
 
     function formatiEan() {
       if (typeof Html5QrcodeSupportedFormats === 'undefined') return undefined;
       const F = Html5QrcodeSupportedFormats;
       return [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E];
     }
-
     function nuovoScanner(elId) {
       return new Html5Qrcode(elId, {
         formatsToSupport: formatiEan(),
-        useBarCodeDetectorIfSupported: true, // usa il decoder nativo se il browser lo ha
+        useBarCodeDetectorIfSupported: true,
         verbose: false
       });
     }
 
-    // ---------------- Ricerca ----------------
+    function apriScanner() {
+      apriPagina('scanner');
+      startCam();
+    }
+
+    async function startCam() {
+      if (qr) return;
+      if (typeof Html5Qrcode === 'undefined') { toast('Libreria scanner non caricata.'); return; }
+      if (!window.isSecureContext) { toast('La fotocamera richiede HTTPS.'); return; }
+      qr = nuovoScanner('reader');
+      try {
+        await qr.start(
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            qrbox: (w) => ({ width: Math.min(300, w - 20), height: 110 }),
+            videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+          },
+          txt => {
+            const code = String(txt).replace(/\D/g, '');
+            if (!code || code === ultimo || occupato) return;
+            if (![8, 12, 13].includes(code.length)) return;
+            ultimo = code;
+            setTimeout(() => { ultimo = ''; }, 2500);
+            gestisciEanRilevato(code);
+          },
+          () => {}
+        );
+        $('btnToggleCam').textContent = 'Ferma camera';
+      } catch (e) {
+        qr = null;
+        $('btnToggleCam').textContent = 'Avvia camera';
+        toast('Camera non disponibile: ' + msgErr(e));
+      }
+    }
+    async function stopCam() {
+      if (!qr) return;
+      const q = qr;
+      qr = null;
+      try { await q.stop(); q.clear(); } catch (_) {}
+      $('btnToggleCam').textContent = 'Avvia camera';
+    }
+
+    async function gestisciEanRilevato(code) {
+      if (navigator.vibrate) navigator.vibrate(60);
+      $('ean').value = code;
+      occupato = true;
+      try { await cerca(code); } finally { occupato = false; }
+    }
+
+    async function leggiDaFoto(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      await stopCam();
+      const scanner = nuovoScanner('readerFile');
+      try {
+        let testo = '';
+        try {
+          testo = await scanner.scanFile(file, false);
+        } catch (_) {
+          const bmp = await createImageBitmap(file);
+          const scala = bmp.width > 1600 ? 1600 / bmp.width : 1;
+          const cv = document.createElement('canvas');
+          cv.width = Math.round(bmp.width * scala);
+          cv.height = Math.round(bmp.height * scala);
+          cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+          const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.95));
+          testo = await scanner.scanFile(new File([blob || file], 'ean.jpg', { type: 'image/jpeg' }), false);
+        }
+        const code = String(testo || '').replace(/\D/g, '');
+        if (!code) { toast('Codice letto ma senza cifre valide.'); return; }
+        await gestisciEanRilevato(code);
+      } catch (err) {
+        toast('Lettura foto non riuscita. Avvicinati al codice, a fuoco, oppure scrivi l\'EAN.');
+      } finally {
+        try { scanner.clear(); } catch (_) {}
+        input.value = '';
+      }
+    }
+
     async function cerca(eanDiretto) {
       const ean = (typeof eanDiretto === 'string' ? eanDiretto : $('ean').value).trim();
       const titolo = $('titolo').value.trim();
@@ -124,188 +642,123 @@
       let res;
       try {
         res = await api('cercaEdizione', { ean, titolo, formato });
-      } catch (e) {
-        avviso('Errore di ricerca: ' + (e && e.message ? e.message : e));
-        return;
-      }
-      out.innerHTML = '';
+      } catch (e) { toast('Errore di ricerca: ' + msgErr(e)); return; }
+      out.textContent = '';
 
       if (!res || !res.matches || !res.matches.length) {
-        out.innerHTML = '<p>Nessun risultato nel database.</p>';
-        prop.style.display = 'block';
+        out.appendChild(el('p', '', 'Nessun risultato nel database.'));
+        prop.classList.remove('hidden');
         if (ean) $('pEan').value = ean;
         if (titolo) $('pTitolo').value = titolo;
         if (formato !== 'tutti') $('pFormato').value = formato;
         return;
       }
+      prop.classList.add('hidden');
 
-      prop.style.display = 'none';
       if (ean && $('raffica').checked && res.matches.length === 1) {
-        aggiungi(res.matches[0], 'camera_raffica');
+        await aggiungi(res.matches[0], 'camera_raffica');
         return;
       }
-
       res.matches.forEach(m => {
-        const d = document.createElement('div');
-        d.className = 'card';
-        const b = document.createElement('b');
-        b.textContent = m.titolo;
-        d.appendChild(b);
-        d.appendChild(document.createTextNode(' (' + m.formato + ')'));
-        d.appendChild(document.createElement('br'));
-        d.appendChild(document.createTextNode('EAN: ' + m.ean + ' | Audio: ' + (m.audio || '-')));
-        d.appendChild(document.createElement('br'));
-        const btn = document.createElement('button');
-        btn.textContent = 'Aggiungi';
-        btn.addEventListener('click', () => aggiungi(m, 'manuale'));
-        d.appendChild(btn);
-        out.appendChild(d);
+        const s = el('div', 'scheda');
+        s.appendChild(immagine(m.copertina, ''));
+        const tt = el('div', 'tt', m.titolo);
+        tt.appendChild(el('small', '', [m.formato, m.tipoConfezione, 'EAN ' + m.ean].filter(Boolean).join(' · ')));
+        s.appendChild(tt);
+        const bt = el('button', 'btn pri', 'Aggiungi');
+        bt.addEventListener('click', () => aggiungi(m, 'manuale'));
+        s.appendChild(bt);
+        out.appendChild(s);
       });
     }
 
-    async function aggiungi(item, modalita) {
+    async function aggiungi(item, modalita, forza) {
       try {
         const r = await api('aggiungiAllaCollezione', {
-          utenteId: 'utente_1',
-          idProdotto: item.idProdotto,
-          ean: item.ean,
-          titolo: item.titolo,
-          formato: item.formato,
-          modalita: modalita
+          utenteId: UTENTE_ID, idProdotto: item.idProdotto, ean: item.ean,
+          titolo: item.titolo, formato: item.formato, modalita: modalita, forza: !!forza
         });
-        avviso(r.msg);
-        $('ean').value = '';
-      } catch (e) {
-        avviso('Errore salvataggio: ' + (e && e.message ? e.message : e));
-      }
-    }
-
-    // ---------------- Codice rilevato (camera o foto) ----------------
-    function gestisciEanRilevato(code) {
-      if (navigator.vibrate) navigator.vibrate(60);
-      $('ean').value = code;
-      cerca(code);
-    }
-
-    // ---------------- Fotocamera live ----------------
-    async function startCam() {
-      if (qr) return;
-      if (!window.isSecureContext) {
-        avviso('La fotocamera richiede HTTPS.');
-        return;
-      }
-      qr = nuovoScanner('reader');
-      try {
-        await qr.start(
-          { facingMode: 'environment' },
-          {
-            fps: 10,
-            qrbox: (w, h) => ({ width: Math.min(300, w - 20), height: 110 }),
-            videoConstraints: {
-              facingMode: 'environment',
-              width: { ideal: 1280 },
-              height: { ideal: 720 }
-            }
-          },
-          txt => {
-            const code = String(txt).replace(/\D/g, '');
-            if (!code || code === ultimo) return;
-            if (![8, 12, 13].includes(code.length)) return; // scarta letture parziali
-            ultimo = code;
-            setTimeout(() => { ultimo = ''; }, 2500);
-            gestisciEanRilevato(code);
-          },
-          () => {} // errori di frame: ignorati
-        );
-      } catch (e) {
-        qr = null;
-        avviso('Camera non disponibile: ' + e + ' — se sei dentro Apps Script, ospita la pagina fuori (vedi API_URL).');
-      }
-    }
-
-    async function stopCam() {
-      if (!qr) return;
-      const q = qr;
-      qr = null;
-      try { await q.stop(); q.clear(); } catch (_) {}
-    }
-
-    // ---------------- Lettura da foto ----------------
-    async function leggiDaFoto(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      await stopCam(); // evita conflitti con la camera live
-
-      const scanner = nuovoScanner('readerFile');
-      try {
-        let decodedText = '';
-        try {
-          decodedText = await scanner.scanFile(file, false);
-        } catch (_) {
-          // secondo tentativo: ridimensiona a max 1600px
-          const bmp = await createImageBitmap(file);
-          const scale = bmp.width > 1600 ? 1600 / bmp.width : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(bmp.width * scale);
-          canvas.height = Math.round(bmp.height * scale);
-          canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
-          const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.95));
-          decodedText = await scanner.scanFile(new File([blob || file], 'ean.jpg', { type: 'image/jpeg' }), false);
+        if (r && r.duplicato) {
+          if (modalita === 'camera_raffica') { toast(r.msg); return; }
+          if (confirm(r.msg + '\nAggiungere una seconda copia?')) return aggiungi(item, modalita, true);
+          return;
         }
-        const code = String(decodedText || '').replace(/\D/g, '');
-        if (!code) { avviso('Codice letto ma senza cifre valide.'); return; }
-        gestisciEanRilevato(code);
-      } catch (err) {
-        console.error('Errore scanFile:', err);
-        avviso('Lettura foto non riuscita. Inquadra il codice da vicino, ben a fuoco, oppure scrivi l\'EAN a mano.');
-      } finally {
-        try { scanner.clear(); } catch (_) {}
-        input.value = '';
-      }
+        toast((r && r.msg) || 'Fatto');
+        if (r && r.ok) { registraSessione(item); $('ean').value = ''; $('risultati').textContent = ''; }
+      } catch (e) { toast('Errore salvataggio: ' + msgErr(e)); }
     }
 
-    // ---------------- Proposta nuova edizione ----------------
-    function toB64(el) {
+    function registraSessione(item) {
+      sessione.unshift(item);
+      if (sessione.length > 8) sessione.pop();
+      const box = $('sessione');
+      box.textContent = '';
+      sessione.forEach(m => {
+        const s = el('div', 'scheda');
+        s.appendChild(immagine(m.copertina, ''));
+        const tt = el('div', 'tt', m.titolo);
+        tt.appendChild(el('small', '', m.formato));
+        s.appendChild(tt);
+        box.appendChild(s);
+      });
+      $('boxSessione').classList.remove('hidden');
+    }
+
+    function toB64(inp) {
       return new Promise(res => {
-        const f = el.files && el.files[0];
+        const f = inp.files && inp.files[0];
         if (!f) return res('');
         const r = new FileReader();
         r.onload = () => res(r.result);
         r.readAsDataURL(f);
       });
     }
-
     async function inviaProposta() {
       const fotoFrontBase64 = await toB64($('pFront'));
       const fotoBackBase64 = await toB64($('pBack'));
       try {
         const r = await api('proponiNuovaEdizione', {
-          utenteId: 'utente_1',
-          titolo: $('pTitolo').value,
-          formato: $('pFormato').value,
-          ean: $('pEan').value,
-          fotoFrontBase64,
-          fotoBackBase64
+          utenteId: UTENTE_ID, titolo: $('pTitolo').value, formato: $('pFormato').value,
+          ean: $('pEan').value, fotoFrontBase64, fotoBackBase64
         });
-        avviso(r.msg);
-        $('boxProposta').style.display = 'none';
-      } catch (e) {
-        avviso('Errore invio proposta: ' + (e && e.message ? e.message : e));
-      }
+        toast((r && r.msg) || 'Fatto');
+        if (r && r.ok) $('boxProposta').classList.add('hidden');
+      } catch (e) { toast('Errore invio proposta: ' + msgErr(e)); }
     }
 
-    // ---------------- Collegamenti ----------------
+    // ============================================================
+    //  Collegamenti
+    // ============================================================
+    $('btnAggiungi').addEventListener('click', apriScanner);
+    $('btnIndietro').addEventListener('click', indietro);
+    $('btnChiudiScanner').addEventListener('click', indietro);
+    $('btnRicarica').addEventListener('click', caricaCollezione);
+    $('btnCercaTop').addEventListener('click', () => {
+      $('pnlCerca').classList.toggle('hidden');
+      $('btnCercaTop').classList.toggle('on', !$('pnlCerca').classList.contains('hidden'));
+      if (!$('pnlCerca').classList.contains('hidden')) $('q').focus();
+    });
+    $('btnFiltri').addEventListener('click', () => {
+      $('pnlFiltri').classList.toggle('hidden');
+      $('btnFiltri').classList.toggle('on', !$('pnlFiltri').classList.contains('hidden'));
+    });
+    $('q').addEventListener('input', e => { filtro.q = norm(e.target.value).trim(); disegna(); });
+
     $('btnCerca').addEventListener('click', () => cerca());
-    $('btnStart').addEventListener('click', startCam);
-    $('btnStop').addEventListener('click', stopCam);
+    $('btnToggleCam').addEventListener('click', () => { qr ? stopCam() : startCam(); });
     $('btnProposta').addEventListener('click', inviaProposta);
     $('fotoEanFile').addEventListener('change', e => leggiDaFoto(e.target));
 
-    // Avvio automatico della camera (se fallisce, resta il pulsante)
-    window.addEventListener('load', () => { if (AUTOSTART_CAMERA) startCam(); });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopCam(); else if (AUTOSTART_CAMERA) startCam();
+      const aperto = !$('scanner').classList.contains('hidden');
+      if (!aperto) return;
+      if (document.hidden) stopCam(); else startCam();
     });
+
+    costruisciAZ();
+    costruisciFiltri();
+    caricaCollezione();
+    if (APRI_SCANNER_ALL_AVVIO || location.hash === '#scan') apriScanner();
   </script>
 </body>
 </html>
